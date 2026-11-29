@@ -11,12 +11,12 @@ details, see [architecture](architecture.md).
 | `/agy-acp` or `/agy-acp status` | Show a status panel with runtime state, paths, account details, sessions, model reasoning levels, and the last turn. |
 | `/agy-acp config [key [value]]` | Show effective settings or save a change while idle. |
 | `/agy-acp native-writes [on\|off]` | Show the current write mode or save and switch it while idle. |
-| `/agy-acp quota [used\|remaining]` | Show account details, grouped quota bars, and reset countdowns, optionally switching and saving the display mode. |
+| `/agy-acp quota [used\|remaining]` | When `quotaAutoRefresh` is on, show account details, grouped quota bars, and reset countdowns, optionally switching and saving the display mode. |
 | `/agy-acp refresh` | Force a live model catalog refresh from `agy` and update `catalog.json`. |
 | `/agy-acp reset` | Dispose the ACP runtime (stopping `agy`), clear sessions, status indicator, quota cache, and warning history; the next request rebuilds from Pi's history. |
 
-Subcommands support Tab completion. Unknown arguments show
-`Usage: /agy-acp [status|config|native-writes [on|off]|quota [used|remaining]|refresh|reset]` as a warning.
+Subcommands support Tab completion. Unknown arguments show a usage warning.
+When quota checks are off, `quota` is omitted from usage and Tab completion.
 
 In interactive TUI mode, `/agy-acp quota` (`Fetching Antigravity quota...`) and
 `/agy-acp refresh` (`Refreshing Antigravity models...`) display a cancellable
@@ -96,10 +96,12 @@ unavailable fields:
 
 ### Quota status and warnings
 
-After an `antigravity-acp` run settles, the extension refreshes `/usage` in the
-background (sharing any in-flight request and respecting the 2-minute TTL) and
-displays a compact status bar indicator such as `AGY 20%` (or `AGY 80%` in
-`remaining` mode):
+Manual and automatic quota checks are off by default. Review the
+[account suspension warning](../README.md) before enabling them with
+`/agy-acp config quotaAutoRefresh on`. When enabled, the extension checks
+`/usage` in the background after an interactive `antigravity-acp` run settles,
+sharing any in-flight request and respecting the 2-minute TTL. The status bar
+can show `AGY 20%` (or `AGY 80%` in `remaining` mode):
 
 - The percentage reflects the lowest known remaining window across the active
   model's matching quota group(s). When group ownership is unknown or ambiguous
@@ -108,10 +110,12 @@ displays a compact status bar indicator such as `AGY 20%` (or `AGY 80%` in
 - Background query failures stay silent and also respect the 2-minute TTL.
 - Low-quota warnings fire once per group, window, reset time, and threshold at
   or below 20% remaining (≥80% used) and 5% remaining (≥95% used).
-- `/agy-acp quota` refreshes quota and updates the indicator; `/agy-acp status`
-  uses fresh cached quota only. Neither session start nor model selection starts
-  a quota command (switching between `antigravity-acp` models while a post-turn
-  check is already in flight retargets that check to the newly selected model).
+- When enabled, `/agy-acp quota` refreshes quota and updates the indicator;
+  `/agy-acp status` uses fresh cached quota only. Neither session start nor
+  model selection starts a quota command. Switching between `antigravity-acp`
+  models during a post-turn check retargets it to the newly selected model.
+- Turning checks off hides the indicator and prevents new quota queries. An
+  already running quota subprocess may finish, but won't update the UI.
 - Selecting another provider hides the indicator; returning to Antigravity uses
   only a fresh in-memory snapshot. `/agy-acp reset` clears the indicator and
   warning history; shutdown clears the indicator.
@@ -137,6 +141,7 @@ the file by hand takes effect on restart.
 | `command` | Absolute path to the `agy` executable | Automatic discovery | `PI_AGY_COMMAND` |
 | `home` | Absolute ACP state directory | `~/.pi/agent/cache/antigravity-acp` | `PI_AGY_HOME` |
 | `quotaDisplay` | `used` or `remaining` | `used` | `PI_AGY_QUOTA_DISPLAY` |
+| `quotaAutoRefresh` | `on`/`off` (`true`/`false` in JSON) | `false` | — |
 | `debug` | `on`/`off` (`true`/`false` in JSON) | `false` | `PI_AGY_DEBUG` |
 | `nativeWrites` | `on`/`off` (`true`/`false` in JSON) | `false` | — |
 | `nativeWriteScope` | `workspace` or `unrestricted` | `workspace` | — |

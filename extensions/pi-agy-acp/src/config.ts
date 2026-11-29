@@ -106,6 +106,7 @@ export interface Preferences {
   command: string
   home: string
   quotaDisplay: QuotaDisplay
+  quotaAutoRefresh: boolean
   debug: boolean
   nativeWrites: boolean
   nativeWriteScope: NativeWriteScope
@@ -115,6 +116,7 @@ export const PREFERENCE_KEYS = [
   'command',
   'home',
   'quotaDisplay',
+  'quotaAutoRefresh',
   'debug',
   'nativeWrites',
   'nativeWriteScope',
@@ -157,6 +159,7 @@ function parsePreferences(settings: Record<string, unknown>): Preferences {
     quotaDisplay: typeof settings.quotaDisplay === 'string'
       ? asQuotaDisplay(settings.quotaDisplay) ?? DEFAULT_QUOTA_DISPLAY
       : DEFAULT_QUOTA_DISPLAY,
+    quotaAutoRefresh: settings.quotaAutoRefresh === true,
     debug: settings.debug === true,
     nativeWrites: settings.nativeWrites === true,
     nativeWriteScope: typeof settings.nativeWriteScope === 'string'

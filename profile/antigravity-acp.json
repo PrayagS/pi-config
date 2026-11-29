@@ -1,5 +1,6 @@
 {
   "nativeWrites": true,
   "quotaDisplay": "remaining",
+  "quotaAutoRefresh": false,
   "nativeWriteScope": "unrestricted"
 }

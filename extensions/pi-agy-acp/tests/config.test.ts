@@ -22,6 +22,7 @@ it('persists all preferences in a single file independent of the state directory
     command: '',
     home: '',
     quotaDisplay: 'used',
+    quotaAutoRefresh: false,
     debug: false,
     nativeWrites: false,
     nativeWriteScope: 'workspace',
@@ -30,6 +31,7 @@ it('persists all preferences in a single file independent of the state directory
     command: join(state, 'path with spaces', 'agy'),
     home: state,
     quotaDisplay: 'remaining' as const,
+    quotaAutoRefresh: true,
     debug: true,
     nativeWrites: true,
     nativeWriteScope: 'unrestricted' as const,
@@ -40,12 +42,13 @@ it('persists all preferences in a single file independent of the state directory
   writeFileSync(path, JSON.stringify({ ...settings, futureSetting: ['keep'] }))
   const newState = join(state, 'other')
   assert.deepEqual(
-    writePreferences(path, state, { home: newState, debug: undefined, nativeWriteScope: undefined }),
-    { ...settings, home: newState, debug: false, nativeWriteScope: 'workspace' },
+    writePreferences(path, state, { home: newState, quotaAutoRefresh: undefined, debug: undefined, nativeWriteScope: undefined }),
+    { ...settings, home: newState, quotaAutoRefresh: false, debug: false, nativeWriteScope: 'workspace' },
   )
   const saved = JSON.parse(readFileSync(path, 'utf8'))
   assert.deepEqual(saved.futureSetting, ['keep'])
   assert.equal(saved.home, newState)
+  assert.equal('quotaAutoRefresh' in saved, false)
   assert.equal('debug' in saved, false)
   assert.equal('nativeWriteScope' in saved, false)
 })
@@ -58,6 +61,7 @@ it('carries over native writes and quota preferences from the default legacy fil
   writeFileSync(legacy, original)
   assert.equal(readPreferences(path, state).nativeWrites, true)
   assert.equal(readPreferences(path, state).quotaDisplay, 'remaining')
+  assert.equal(readPreferences(path, state).quotaAutoRefresh, false)
   writePreferences(path, state, { debug: true })
   assert.equal(readFileSync(legacy, 'utf8'), original)
   assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')), {

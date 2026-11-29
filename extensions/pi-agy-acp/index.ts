@@ -158,7 +158,7 @@ export default function (
     if (!shutDown && activeRuntime && ctx.hasUI && model?.provider === config.provider)
       ctx.ui.setStatus(
         config.provider,
-        snapshot
+        preferences.quotaAutoRefresh && snapshot
           ? formatQuotaStatus(snapshot, model, preferences.quotaDisplay)
           : undefined,
       )
@@ -227,7 +227,7 @@ export default function (
     // Pi 1.5.2 AgentSession._emitAgentSettled runs after tools and the run finish.
     runtime.settleSession(ctx.sessionManager.getSessionId())
     const current = activeRuntime
-    if (!current || !ctx.hasUI || ctx.model?.provider !== config.provider) return
+    if (!preferences.quotaAutoRefresh || !current || !ctx.hasUI || ctx.model?.provider !== config.provider) return
     if (pendingSettle?.runtime === current) {
       pendingSettle.epoch = uiEpoch
       pendingSettle.ctx = ctx
@@ -358,6 +358,7 @@ export default function (
       ctx.ui.notify(`Could not update ${configPath}: ${String(error)}`, 'error')
       return false
     }
+    if (!preferences.quotaAutoRefresh) pendingSettle = undefined
     if (
       previous.command !== preferences.command ||
       previous.home !== preferences.home ||
@@ -381,9 +382,7 @@ export default function (
         'status',
         'config',
         ...PREFERENCE_KEYS.map((key) => `config ${key}`),
-        'quota',
-        'quota used',
-        'quota remaining',
+        ...(preferences.quotaAutoRefresh ? ['quota', 'quota used', 'quota remaining'] : []),
         'native-writes',
         'native-writes on',
         'native-writes off',
@@ -440,6 +439,10 @@ export default function (
         }
         return
       }
+      if (command === 'quota' && !preferences.quotaAutoRefresh) {
+        ctx.ui.notify('Antigravity quota checks are disabled. Enable them with /agy-acp config quotaAutoRefresh on.', 'warning')
+        return
+      }
       const requestedDisplay =
         command === 'quota' && tokens.length === 2
           ? asQuotaDisplay(tokens[1])
@@ -482,7 +485,7 @@ export default function (
         (tokens.length === 1 || requestedDisplay !== undefined)
       if (!isStatus && !isQuota) {
         ctx.ui.notify(
-          'Usage: /agy-acp [status|config|native-writes [on|off]|quota [used|remaining]|refresh|reset]',
+          `Usage: /agy-acp [status|config|native-writes [on|off]${preferences.quotaAutoRefresh ? '|quota [used|remaining]' : ''}|refresh|reset]`,
           'warning',
         )
         return
@@ -499,7 +502,7 @@ export default function (
           null,
           () => readQuotaSafe(),
         )
-        if (shutDown) return
+        if (shutDown || !preferences.quotaAutoRefresh) return
         if (snapshot === null) {
           if (epoch === uiEpoch) updateStatus(ctx, activeRuntime?.quota.peek())
           ctx.ui.notify('Quota check cancelled', 'info')

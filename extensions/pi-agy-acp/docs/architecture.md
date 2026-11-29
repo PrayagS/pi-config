@@ -274,8 +274,9 @@ tool-calling turns.
   contained `log/cli-*.log` and `log/acp-server-*.log` files (newest-first,
   realpath-deduplicated), reading the tail 64 KiB first and falling back to the
   head 64 KiB when larger, cached for 10 s by path stat signatures.
-- **Warning keys and UI freshness (`index.ts`):** UI generation checks discard
-  stale background results; `model_select` retargets an in-flight settled check
+- **Warning keys and UI freshness (`index.ts`):** `quotaAutoRefresh` enables
+  both `/agy-acp quota` and post-turn checks. UI generation checks discard stale background results;
+  `model_select` retargets an in-flight settled check
   when switching between `antigravity-acp` models. Low-quota warning keys
   include group, bucket ID, window label, reset time, and threshold (`20` or
   `5`).

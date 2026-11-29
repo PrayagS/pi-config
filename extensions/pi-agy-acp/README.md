@@ -10,6 +10,23 @@ Local fork (v0.3.0) of [`fdkevin0/pi-agy-acp`](https://github.com/fdkevin0/pi-ag
 (v0.2.3), maintained in-tree in `pi-config`. See [NOTICE](NOTICE) and
 [LICENSE](LICENSE) for upstream attribution.
 
+> [!WARNING]
+> **Account suspension risk.** Google's [Antigravity terms](https://antigravity.google/terms)
+> say third-party access can lead to suspension or termination of Antigravity or
+> Gemini CLI access. Using the official `agy` binary through this extension does
+> not eliminate that risk. If you choose to use this extension, use a separate
+> Google account you can afford to lose (a burner), not your main or work account.
+> A separate account does not make this use permitted or prevent suspension.
+>
+> **Quota checks are off by default**, including `/agy-acp quota`, to avoid
+> extra requests that could contribute to suspension risk. Google does not
+> identify `/usage` itself as a ban trigger. The extension checks quota by
+> running `agy -p /usage --output-format json` against the account signed in to
+> the regular `agy` CLI. If you accept the risk, run
+> `/agy-acp config quotaAutoRefresh on` to enable manual checks and background
+> checks after interactive Antigravity runs. Background checks reuse results for
+> two minutes. Use `/agy-acp config quotaAutoRefresh off` to disable both.
+
 ## Prerequisites
 
 - Node.js >= 22.19.0 (uses built-in `node:sqlite`).
@@ -64,13 +81,12 @@ Start `pi`, then use `/model` to select a model under `antigravity-acp` (or run
 | `/agy-acp` or `/agy-acp status` | Show runtime state, account details, models, sessions, and the last turn. |
 | `/agy-acp config [key [value]]` | Show or update settings in `~/.pi/agent/antigravity-acp.json`. |
 | `/agy-acp native-writes [on\|off]` | Show or save whether agy handles file edits and writes. |
-| `/agy-acp quota [used\|remaining]` | Show account details, grouped quota bars, and reset countdowns (remembers the last selected mode). |
+| `/agy-acp quota [used\|remaining]` | Show grouped quota bars and reset countdowns when `quotaAutoRefresh` is on (remembers the last selected mode). |
 | `/agy-acp refresh` | Force a live model catalog refresh from `agy` without starting a conversation. |
 | `/agy-acp reset` | Dispose the ACP runtime and clear sessions, quota cache, and warning history; the next request rebuilds from Pi's history. |
 
-After an Antigravity turn settles, the status bar shows quota usage (for example,
-`AGY 20%`, or `AGY 80%` in `remaining` mode) and warns when quota is low; see
-[quota status](docs/reference.md#quota-status-and-warnings).
+See [quota status and warnings](docs/reference.md#quota-status-and-warnings)
+for how the status bar and low-quota warnings work when checks are enabled.
 
 Default prices are zero, not a promise of free calls. Pi pricing overrides are
 used when configured.
