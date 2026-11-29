@@ -9,7 +9,7 @@
 "~/.pi/agent/context-prune/settings.json" = { source = "profile/context-prune/settings.json", mode = "symlink" }
 "~/.pi/agent/hide-providers.json" = { source = "profile/hide-providers.json", mode = "symlink" }
 "~/.pi/agent/pi-cachemire.json" = { source = "profile/pi-cachemire.json", mode = "symlink" }
-"~/.pi/agent/pi-checklist.json" = { source = "profile/pi-checklist.json", mode = "symlink" }
+"~/.pi/agent/pi-checklist.json" = { source = "profile/pi-checklist.json", mode = "copy" }
 "~/.pi/agent/pi-fff.json" = { source = "profile/pi-fff.json", mode = "symlink" }
 "~/.pi/agent/pi-gauge.json" = { source = "profile/pi-gauge.json", mode = "symlink" }
 "~/.pi/agent/pi-meantime.json" = { source = "profile/pi-meantime.json", mode = "symlink" }
