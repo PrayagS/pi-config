@@ -1,4 +1,5 @@
 {
+  "footerEnabled": false,
   "statusStyle": "color",
   "subtasksEnabled": true
 }
