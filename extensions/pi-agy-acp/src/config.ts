@@ -21,6 +21,13 @@ export type QuotaDisplay = (typeof QUOTA_DISPLAY_MODES)[number]
 /** Default quota percentage display convention when no env var or saved preference is set. */
 export const DEFAULT_QUOTA_DISPLAY: QuotaDisplay = 'used'
 
+/** Supported target path scopes for opt-in native agy file writes. */
+export const NATIVE_WRITE_SCOPES = ['workspace', 'unrestricted'] as const
+/** Path scope enforced when auto-approving native agy file writes. */
+export type NativeWriteScope = (typeof NATIVE_WRITE_SCOPES)[number]
+/** Default native write scope (`workspace` limits writes to the Pi launch directory). */
+export const DEFAULT_NATIVE_WRITE_SCOPE: NativeWriteScope = 'workspace'
+
 /** Validated plugin configuration. */
 export interface Config {
   /** Provider route id shown in the model picker. */
@@ -33,6 +40,8 @@ export interface Config {
   home: string
   /** Absolute project directory for opt-in native agy file writes. */
   nativeWriteRoot?: string
+  /** Path scope enforced for opt-in native agy file writes (`workspace` or `unrestricted`). */
+  nativeWriteScope?: NativeWriteScope
   /** Effort applied when a request carries none. */
   defaultEffort: Effort
   /** Maximum concurrent ACP sessions kept alive across conversations, subagents, and auxiliary calls. */
@@ -82,6 +91,15 @@ export function asQuotaDisplay(
     : undefined
 }
 
+export function asNativeWriteScope(
+  value: string | undefined,
+): NativeWriteScope | undefined {
+  const normalized = value?.trim().toLowerCase()
+  return NATIVE_WRITE_SCOPES.includes(normalized as NativeWriteScope)
+    ? (normalized as NativeWriteScope)
+    : undefined
+}
+
 export const SETTINGS_FILE = 'antigravity-acp.json'
 
 export interface Preferences {
@@ -90,9 +108,17 @@ export interface Preferences {
   quotaDisplay: QuotaDisplay
   debug: boolean
   nativeWrites: boolean
+  nativeWriteScope: NativeWriteScope
 }
 
-export const PREFERENCE_KEYS = ['command', 'home', 'quotaDisplay', 'debug', 'nativeWrites'] as const
+export const PREFERENCE_KEYS = [
+  'command',
+  'home',
+  'quotaDisplay',
+  'debug',
+  'nativeWrites',
+  'nativeWriteScope',
+] as const
 export type PreferenceKey = typeof PREFERENCE_KEYS[number]
 
 function readSettingsFile(path: string): Record<string, unknown> | undefined {
@@ -133,6 +159,9 @@ function parsePreferences(settings: Record<string, unknown>): Preferences {
       : DEFAULT_QUOTA_DISPLAY,
     debug: settings.debug === true,
     nativeWrites: settings.nativeWrites === true,
+    nativeWriteScope: typeof settings.nativeWriteScope === 'string'
+      ? asNativeWriteScope(settings.nativeWriteScope) ?? DEFAULT_NATIVE_WRITE_SCOPE
+      : DEFAULT_NATIVE_WRITE_SCOPE,
   }
 }
 
@@ -162,6 +191,11 @@ export function parsePreferenceValue(key: PreferenceKey, text: string): string |
     const display = asQuotaDisplay(text)
     if (display !== undefined) return display
     throw new Error('quotaDisplay requires used, remaining, or default.')
+  }
+  if (key === 'nativeWriteScope') {
+    const scope = asNativeWriteScope(text)
+    if (scope !== undefined) return scope
+    throw new Error('nativeWriteScope requires workspace, unrestricted, or default.')
   }
   if (text === 'on' || text === 'true') return true
   if (text === 'off' || text === 'false') return false

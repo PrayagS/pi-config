@@ -128,9 +128,9 @@ Settings live in `~/.pi/agent/antigravity-acp.json` (under Pi's agent directory,
 independent of the agy state directory). Run `/agy-acp config` to see the
 file path and effective settings, `/agy-acp config <key>` to inspect one,
 or `/agy-acp config <key> <value>` to save a change. `default` removes the
-override. Changes to `command`, `home`, or `nativeWrites` replace the ACP
-runtime for the next turn without clearing Pi's chat. Editing the file by
-hand takes effect on restart.
+override. Changes to `command`, `home`, `nativeWrites`, or `nativeWriteScope`
+replace the ACP runtime for the next turn without clearing Pi's chat. Editing
+the file by hand takes effect on restart.
 
 | JSON key | Slash command value | Default | Replaces |
 | --- | --- | --- | --- |
@@ -139,6 +139,7 @@ hand takes effect on restart.
 | `quotaDisplay` | `used` or `remaining` | `used` | `PI_AGY_QUOTA_DISPLAY` |
 | `debug` | `on`/`off` (`true`/`false` in JSON) | `false` | `PI_AGY_DEBUG` |
 | `nativeWrites` | `on`/`off` (`true`/`false` in JSON) | `false` | — |
+| `nativeWriteScope` | `workspace` or `unrestricted` | `workspace` | — |
 
 For example, `/agy-acp config debug on` enables runtime warnings on stderr.
 The old `PI_AGY_*` variables are no longer read. If the new file is absent,
@@ -188,7 +189,10 @@ request determines whether the corresponding native operation may be approved.
 A read-only Pi request does not gain write access. Even without a Pi sandbox
 or permission extensions, the bridge automatically grants one-time ACP
 approvals only for identified native writes whose reported and requested
-paths agree and resolve inside the Pi launch directory. There is no prompt.
+paths agree and resolve inside the Pi launch directory (by default,
+`nativeWriteScope: "workspace"`). Set `/agy-acp config nativeWriteScope unrestricted`
+to allow native writes to any filesystem path, matching Pi's built-in `edit`/`write`
+tools while still requiring consistent reported and requested targets. There is no prompt.
 Native agy shell is not enabled; any Pi shell tool that was already enabled
 keeps its existing permissions. This is not an OS sandbox. Native writes
 execute in agy, so they bypass Pi's `tool_call` permission extensions. Do not

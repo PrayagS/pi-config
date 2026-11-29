@@ -55,6 +55,7 @@ export default function (
         command: preferences.command,
         home: preferences.home || stateHome,
         nativeWriteRoot: preferences.nativeWrites ? launchCwd : undefined,
+        nativeWriteScope: preferences.nativeWriteScope,
       },
       spawnAcp: host.spawnAcp ?? spawnAcp,
       runCommand: host.runCommand ?? runCommand,
@@ -360,7 +361,8 @@ export default function (
     if (
       previous.command !== preferences.command ||
       previous.home !== preferences.home ||
-      previous.nativeWrites !== preferences.nativeWrites
+      previous.nativeWrites !== preferences.nativeWrites ||
+      previous.nativeWriteScope !== preferences.nativeWriteScope
     ) {
       clearStatus(ctx)
       await reset()

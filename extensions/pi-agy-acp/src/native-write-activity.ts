@@ -1,4 +1,5 @@
 import type { AcpSessionUpdate } from './acp-process.ts'
+import type { NativeWriteScope } from './config.ts'
 import type { ReportedToolCall } from './conversation.ts'
 import { hostWriter, nativeWriteTarget } from './native-writes.ts'
 
@@ -23,14 +24,19 @@ export type NativeWriteActivityRecord = {
 }
 
 /** Only present file-copy pairs from agy's native diff, never read files for display. */
-function diffFromUpdate(update: AcpSessionUpdate, root: string, path: string): DiffPreview | undefined {
+function diffFromUpdate(
+  update: AcpSessionUpdate,
+  root: string,
+  path: string,
+  scope: NativeWriteScope,
+): DiffPreview | undefined {
   if (!Array.isArray(update.content)) return
   for (const block of update.content) {
     if (
       block?.type !== 'diff' || typeof block.path !== 'string' ||
       typeof block.newText !== 'string' ||
       (block.oldText !== undefined && typeof block.oldText !== 'string') ||
-      nativeWriteTarget(root, { rawInput: { Path: block.path } }) !== path
+      nativeWriteTarget(root, { rawInput: { Path: block.path } }, scope) !== path
     ) continue
     const oldText = block.oldText ?? ''
     const newText = block.newText
@@ -58,6 +64,7 @@ export class NativeWriteActivity {
     update: AcpSessionUpdate,
     reported: ReportedToolCall,
     root: string,
+    scope: NativeWriteScope = 'workspace',
   ): NativeWriteActivityRecord | undefined {
     const id = update.toolCallId
     const name = reported.toolName
@@ -73,7 +80,7 @@ export class NativeWriteActivity {
     const previous = this.pending.get(id)
     const label = path ?? displayPath(update) ?? previous?.path
     const preview = status !== 'failed' && path !== undefined
-      ? diffFromUpdate(update, root, path) ?? previous?.preview
+      ? diffFromUpdate(update, root, path, scope) ?? previous?.preview
       : undefined
     if (status !== 'completed' && status !== 'failed') {
       if (previous !== undefined || this.pending.size < MAX_PENDING_PREVIEWS)

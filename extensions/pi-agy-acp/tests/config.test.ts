@@ -19,7 +19,12 @@ function fixture(t: { after: (cleanup: () => void) => void }) {
 it('persists all preferences in a single file independent of the state directory', (t) => {
   const { path, state } = fixture(t)
   assert.deepEqual(readPreferences(path, state), {
-    command: '', home: '', quotaDisplay: 'used', debug: false, nativeWrites: false,
+    command: '',
+    home: '',
+    quotaDisplay: 'used',
+    debug: false,
+    nativeWrites: false,
+    nativeWriteScope: 'workspace',
   })
   const settings = {
     command: join(state, 'path with spaces', 'agy'),
@@ -27,19 +32,22 @@ it('persists all preferences in a single file independent of the state directory
     quotaDisplay: 'remaining' as const,
     debug: true,
     nativeWrites: true,
+    nativeWriteScope: 'unrestricted' as const,
   }
   assert.deepEqual(writePreferences(path, state, settings), settings)
   assert.deepEqual(readPreferences(path, state), settings)
 
   writeFileSync(path, JSON.stringify({ ...settings, futureSetting: ['keep'] }))
   const newState = join(state, 'other')
-  assert.deepEqual(writePreferences(path, state, { home: newState, debug: undefined }), {
-    ...settings, home: newState, debug: false,
-  })
+  assert.deepEqual(
+    writePreferences(path, state, { home: newState, debug: undefined, nativeWriteScope: undefined }),
+    { ...settings, home: newState, debug: false, nativeWriteScope: 'workspace' },
+  )
   const saved = JSON.parse(readFileSync(path, 'utf8'))
   assert.deepEqual(saved.futureSetting, ['keep'])
   assert.equal(saved.home, newState)
   assert.equal('debug' in saved, false)
+  assert.equal('nativeWriteScope' in saved, false)
 })
 
 it('carries over native writes and quota preferences from the default legacy file', (t) => {
@@ -81,8 +89,12 @@ it('validates slash command values and accepts paths with spaces', (t) => {
   assert.equal(parsePreferenceValue('home', 'default'), undefined)
   assert.equal(parsePreferenceValue('debug', 'on'), true)
   assert.equal(parsePreferenceValue('nativeWrites', 'off'), false)
+  assert.equal(parsePreferenceValue('nativeWriteScope', 'unrestricted'), 'unrestricted')
+  assert.equal(parsePreferenceValue('nativeWriteScope', 'workspace'), 'workspace')
+  assert.equal(parsePreferenceValue('nativeWriteScope', 'default'), undefined)
   assert.equal(parsePreferenceValue('quotaDisplay', 'remaining'), 'remaining')
   assert.throws(() => parsePreferenceValue('command', 'relative/agy'))
   assert.throws(() => parsePreferenceValue('quotaDisplay', 'unused'))
+  assert.throws(() => parsePreferenceValue('nativeWriteScope', 'everywhere'))
   assert.throws(() => parsePreferenceValue('debug', 'yes'))
 })

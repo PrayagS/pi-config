@@ -31,7 +31,14 @@ import {
   nearestEffort,
   resolveAcpModelSelection,
 } from './catalog.ts'
-import { asEffort, defaults, type Config, type Effort } from './config.ts'
+import {
+  asEffort,
+  DEFAULT_NATIVE_WRITE_SCOPE,
+  defaults,
+  type Config,
+  type Effort,
+  type NativeWriteScope,
+} from './config.ts'
 import {
   AcpTurn,
   CALL_TOOL,
@@ -245,6 +252,7 @@ export class AntigravityRuntime {
   private disposal: Promise<void> | undefined
   private readonly host: RuntimeHost
   private readonly nativeWriteRoot?: string
+  private readonly nativeWriteScope: NativeWriteScope
 
   /** @param host - host services. */
   constructor(host: RuntimeHost) {
@@ -253,6 +261,7 @@ export class AntigravityRuntime {
     this.lastSweepAt = this.monotonicNow()
     const baseHome = host.config.home.length > 0 ? host.config.home : defaultHome()
     const root = host.config.nativeWriteRoot
+    this.nativeWriteScope = host.config.nativeWriteScope ?? DEFAULT_NATIVE_WRITE_SCOPE
     if (root !== undefined) {
       if (!isAbsolute(root))
         throw new Error('Native agy writes require an absolute workspace path')
@@ -726,7 +735,9 @@ export class AntigravityRuntime {
         const split = splitSystem(options)
         let tools = toBridgeTools(options.tools)
         if (this.nativeWriteRoot !== undefined) {
-          split.system += `\n\nUse native agy file tools instead of Pi edit/write for writes in ${this.nativeWriteRoot}. Use Pi tools for reads.`
+          split.system += this.nativeWriteScope === 'unrestricted'
+            ? '\n\nUse native agy file tools instead of Pi edit/write for file writes. Use Pi tools for reads.'
+            : `\n\nUse native agy file tools instead of Pi edit/write for writes in ${this.nativeWriteRoot}. Use Pi tools for reads.`
           conv.nativeWriteTools = new Set(tools.map((tool) => tool.name))
           tools = tools.filter((tool) => tool.name !== 'edit' && tool.name !== 'write')
         }
@@ -1189,7 +1200,7 @@ export class AntigravityRuntime {
     const writeTarget = root === undefined ? undefined : (
       call: import('./acp-process.ts').AcpSessionUpdate,
       name: string,
-    ) => hostWriter(name) !== undefined ? nativeWriteTarget(root, call) : undefined
+    ) => hostWriter(name) !== undefined ? nativeWriteTarget(root, call, this.nativeWriteScope) : undefined
     return {
       onUpdate: (update: import('./acp-process.ts').AcpSessionUpdate) => {
         if (!this.owns(proc, conv) || conv.tenantKey !== tenantKey) return
@@ -1209,7 +1220,7 @@ export class AntigravityRuntime {
         const turn = conv.turn
         if (root !== undefined && turn !== undefined && this.host.onNativeWrite && update.toolCallId !== undefined) {
           const reported = conv.reportedToolCalls.get(update.toolCallId)
-          const activity = reported && turn.nativeWriteActivity.observe(update, reported, root)
+          const activity = reported && turn.nativeWriteActivity.observe(update, reported, root, this.nativeWriteScope)
           if (activity !== undefined) {
             try {
               this.host.onNativeWrite(conv.key, activity)
@@ -1578,9 +1589,13 @@ export class AntigravityRuntime {
         return reject('native writer kind is not edit')
       if (!conv.nativeWriteTools.has(writer))
         return reject(`Pi ${writer} was not enabled for this request`)
-      const target = nativeWriteTarget(root, request.toolCall)
+      const target = nativeWriteTarget(root, request.toolCall, this.nativeWriteScope)
       if (target === undefined || target !== reported.nativeWritePath)
-        return reject('native write target is ambiguous, disagrees with the report, or is outside the workspace')
+        return reject(
+          this.nativeWriteScope === 'unrestricted'
+            ? 'native write target is ambiguous, invalid, or disagrees with the report'
+            : 'native write target is ambiguous, disagrees with the report, or is outside the workspace',
+        )
       return pick('allow_once') ?? { outcome: 'cancelled' }
     }
     if (reported.serverName !== MCP_SERVER_NAME)

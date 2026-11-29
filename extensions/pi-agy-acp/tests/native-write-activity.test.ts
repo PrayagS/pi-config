@@ -36,3 +36,24 @@ it('omits oversized or off-target diffs without losing the tool record', (t) => 
     ...terminal, toolCallId: 'write-2', content: [{ type: 'diff', path: join(root, 'other.txt'), newText: 'secret' }],
   }, reported, root), { toolCallId: 'write-2', name, status: 'completed', path })
 })
+
+it('preserves diffs outside root when nativeWriteScope is unrestricted', (t) => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'pi-agy-activity-')))
+  const outside = realpathSync(mkdtempSync(join(tmpdir(), 'pi-agy-outside-')))
+  t.after(() => {
+    rmSync(root, { recursive: true, force: true })
+    rmSync(outside, { recursive: true, force: true })
+  })
+  const activity = new NativeWriteActivity()
+  const name = 'write_file'
+  const path = join(outside, 'note.txt')
+  const reported = { kind: 'edit', toolName: name, serverName: `non-pi:${name}`, nativeWritePath: path }
+  assert.deepEqual(activity.observe({
+    sessionUpdate: 'tool_call_update',
+    toolCallId: 'write-out',
+    status: 'completed',
+    content: [{ type: 'diff', path, oldText: 'old', newText: 'new' }],
+  }, reported, root, 'unrestricted'), {
+    toolCallId: 'write-out', name, status: 'completed', path, diff: { oldText: 'old', newText: 'new' },
+  })
+})

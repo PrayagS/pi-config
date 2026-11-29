@@ -343,7 +343,7 @@ function makeRuntime(
   home: string,
   bin: string,
   spawner: AcpSpawner,
-  extra: Partial<Pick<Config, 'detachAfterMs' | 'cancelTimeoutMs' | 'nativeWriteRoot'>> = {},
+  extra: Partial<Pick<Config, 'detachAfterMs' | 'cancelTimeoutMs' | 'nativeWriteRoot' | 'nativeWriteScope'>> = {},
   onNativeWrite?: RuntimeHost['onNativeWrite'],
 ): AntigravityRuntime {
   return new AntigravityRuntime({
@@ -377,6 +377,7 @@ function nativeWriteFixture(
   onPrompt: FakeAgentHandlers['onPrompt'],
   enabled = true,
   onNativeWrite?: RuntimeHost['onNativeWrite'],
+  nativeWriteScope?: Config['nativeWriteScope'],
 ) {
   const home = mkdtempSync(join(tmpdir(), 'pi-agy-native-'))
   const workspace = join(home, 'workspace')
@@ -388,6 +389,7 @@ function nativeWriteFixture(
   const fake = createFakeAcp(home, { onPrompt })
   const runtime = makeRuntime(home, makeFakeBinary(home), fake.spawner, {
     ...(enabled ? { nativeWriteRoot: workspaceAlias } : {}),
+    ...(nativeWriteScope === undefined ? {} : { nativeWriteScope }),
   }, onNativeWrite)
   t.after(async () => {
     try {
@@ -582,6 +584,53 @@ describe('AntigravityRuntime native write opt-in', () => {
     }
     assert.ok(idlePermission)
     assert.deepEqual(await idlePermission(), rejectOnce, 'native writes require a live turn')
+  })
+
+  it('grants native writes outside the workspace when nativeWriteScope is unrestricted', async (t) => {
+    const outcomes: unknown[] = []
+    const { runtime, workspace, outside } = nativeWriteFixture(
+      t,
+      async (ctx) => {
+        for (const { claimed, report } of requests) {
+          outcomes.push(await askToolPermission(ctx, claimed, report))
+        }
+        finishFakeTurn(ctx)
+      },
+      true,
+      undefined,
+      'unrestricted',
+    )
+    const outsideFile = join(outside, 'existing.txt')
+    const outsideNew = join(outside, 'new.txt')
+    const symlinkFile = join(workspace, 'linked.txt')
+    writeFileSync(outsideFile, 'outside')
+    symlinkSync(outsideFile, symlinkFile, 'file')
+    const edit = nativeFileCall('replace_file_content', outsideFile)
+    const requests: Array<{
+      label: string
+      claimed: Record<string, unknown>
+      report?: Record<string, unknown> | null
+      allowed?: true
+    }> = [
+      { label: 'outside existing file', claimed: edit, allowed: true },
+      { label: 'outside new file', claimed: nativeFileCall('write_to_file', outsideNew, 'Path'), allowed: true },
+      {
+        label: 'relative parent traversal to outside file',
+        claimed: { name: 'write_to_file', kind: 'edit', rawInput: { Path: '../workspace-outside/new.txt' } },
+        report: nativeFileCall('write_to_file', outsideNew, 'Path'),
+        allowed: true,
+      },
+      { label: 'symlink resolving outside workspace', claimed: nativeFileCall(edit.name, symlinkFile), allowed: true },
+      { label: 'mismatched report and request targets still rejected', claimed: edit, report: nativeFileCall(edit.name, outsideNew) },
+      { label: 'directory target still rejected', claimed: nativeFileCall(edit.name, outside) },
+      { label: 'non-edit kind still rejected', claimed: { ...edit, kind: 'execute' }, report: edit },
+    ]
+
+    const chunks = await collectChunks(runtime.stream({ ...nativeWriteRequest, messages: [nativeWriteInput] }))
+    assert.ok(chunks.some((c) => c.type === 'finish' && c.reason.kind === 'stop'))
+    for (const [i, { label, allowed }] of requests.entries()) {
+      assert.deepEqual(outcomes[i], allowed ? allowOnce : rejectOnce, label)
+    }
   })
 
   it('does not grant native edit if only the source Pi write tool was offered', async (t) => {
