@@ -95,6 +95,7 @@ pi -e git:github.com/PrayagS/pi-config
 - `extensions/zzz-system-prompt-filter/` — system prompt filtering
 - `extensions/mpl/` — codemode-only `mpl_render` tool for matplotlib-style PNG/SVG charts ([credits](extensions/mpl/README.md))
 - `extensions/pi-agy-acp/` — `antigravity-acp` provider via the local `agy` CLI with Pi-owned tool execution, session persistence, and hardcoded 1M model specs ([README](extensions/pi-agy-acp/README.md))
+- `extensions/export-response/` — `/export-response` command to save final assistant responses to Markdown or open them in `mdd` (via a Rex split) with a side-by-side response picker ([README](extensions/export-response/README.md))
 
 ### Experimental
 
