@@ -44,6 +44,7 @@ interface FakeAcpHarness {
   resumedSessions: string[]
   newSessions: string[]
   newSessionCwds: unknown[]
+  bridgeEagerServers: unknown[]
   cancels: string[]
   sessionIds: string[]
   writeDbStep: (sessionId: string, label: string) => void
@@ -56,6 +57,7 @@ function createFakeAcp(home: string, handlers: FakeAgentHandlers): FakeAcpHarnes
   const resumedSessions: string[] = []
   const newSessions: string[] = []
   const newSessionCwds: unknown[] = []
+  const bridgeEagerServers: unknown[] = []
   const cancels: string[] = []
   const sessionIds: string[] = []
 
@@ -174,6 +176,14 @@ function createFakeAcp(home: string, handlers: FakeAgentHandlers): FakeAcpHarnes
             },
           })
           continue
+        }
+
+        if (['session/new', 'session/resume', 'session/load'].includes(method)) {
+          const servers = params.mcpServers as Array<{ name: string }> | undefined
+          if (servers?.some((server) => server.name === 'pi')) {
+            const meta = params._meta as { antigravity?: { eagerMcpServers?: unknown } } | undefined
+            bridgeEagerServers.push(meta?.antigravity?.eagerMcpServers)
+          }
         }
 
         if (method === 'session/new') {
@@ -296,6 +306,7 @@ function createFakeAcp(home: string, handlers: FakeAgentHandlers): FakeAcpHarnes
     resumedSessions,
     newSessions,
     newSessionCwds,
+    bridgeEagerServers,
     cancels,
     sessionIds,
     writeDbStep,
@@ -1058,6 +1069,7 @@ describe('AntigravityRuntime end-to-end upgraded flows', () => {
       origSessionId = fakeRef.newSessions[0]!
       assert.ok(origSessionId)
       assert.equal(fakeRef.newSessions.length, 1)
+      assert.deepEqual(fakeRef.bridgeEagerServers, [['pi']])
     } finally {
       // Graceful shutdown (keeps checkpointed SQLite DB intact!).
       await rt1.dispose()
@@ -1078,6 +1090,7 @@ describe('AntigravityRuntime end-to-end upgraded flows', () => {
       )
       assert.equal(fakeRef.newSessions.length, 0)
       assert.deepEqual(fakeRef.resumedSessions, [origSessionId])
+      assert.deepEqual(fakeRef.bridgeEagerServers, [['pi']])
       const turn3PromptText = JSON.stringify(fakeRef.promptsReceived[0]!.prompt)
       assert.ok(!turn3PromptText.includes('<pi_history>'))
       assert.ok(turn3PromptText.includes('Turn 3 after restart'))

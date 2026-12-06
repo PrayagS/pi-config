@@ -201,6 +201,10 @@ canonical Pi launch directory as their workspace. ACP JSON-RPC timeouts:
 
 ### Fail-closed permission policy
 
+- On session creation, resume, and load, `eagerMcpServers` opts only the `pi`
+  bridge out of agy's lazy MCP routing (the default since agy 1.5.26). This
+  preserves the structured `mcp_pi_<tool>` identity that the broker validates,
+  instead of relying on arguments to identify a generic `call_mcp_tool` call.
 - Isolated `<state-home>/agy/settings.json` sets
   `toolPermission: 'request-review'` and `agentMode: ''`.
 - `session/request_permission` is fail-closed: `cancelled` before `session/new`

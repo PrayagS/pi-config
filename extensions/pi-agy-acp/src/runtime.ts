@@ -1150,6 +1150,8 @@ export class AntigravityRuntime {
           mcpServers,
           _meta: {
             antigravity: {
+              // Keep the structured mcp_pi_<tool> identity used by the permission gate.
+              eagerMcpServers: [MCP_SERVER_NAME],
               systemPrompt: {
                 append: bridgeSystemPrompt(this.nativeWriteRoot !== undefined),
               },
@@ -1334,6 +1336,7 @@ export class AntigravityRuntime {
       mcpServers,
       _meta: {
         antigravity: {
+          eagerMcpServers: [MCP_SERVER_NAME],
           systemPrompt: {
             append: bridgeSystemPrompt(this.nativeWriteRoot !== undefined),
           },
