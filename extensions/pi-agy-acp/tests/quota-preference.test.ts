@@ -20,7 +20,7 @@ it('only checks quota manually or automatically when opted in', async (t) => {
   // Pi supplies these dependencies in production; the hook test runs standalone.
   const modules: Record<string, string> = {
     '@earendil-works/pi-coding-agent': `export const getAgentDir = () => ${JSON.stringify(dir)}; export let BorderedLoader, generateUnifiedPatch;`,
-    '@earendil-works/pi-ai': 'export let createAssistantMessageEventStream, calculateCost, getCurrentTools, getSystemMessageText, renderSystemMessageUpdate, ToolCallArgumentsStream;',
+    '@earendil-works/pi-ai': 'export let createAssistantMessageEventStream, calculateCost, getCurrentSystemPrompt, getCurrentTools, getSystemMessageText, renderSystemMessageUpdate, ToolCallArgumentsStream;',
     '@earendil-works/pi-tui': 'export let Text;',
   }
   const hooks = registerHooks({
@@ -75,7 +75,7 @@ it('only checks quota manually or automatically when opted in', async (t) => {
   extension(pi, {
     quotaNow: () => now,
     runCommand: async (argv) => {
-      if (argv[2] !== '/usage') throw new Error('ACP discovery unavailable in this test')
+      if (argv[1] !== 'usage' || argv[2] !== '--json') throw new Error('ACP discovery unavailable in this test')
       reads++
       return pending ?? usage
     },

@@ -442,6 +442,12 @@ describe('toTokenUsage prompt-bucket normalization', () => {
     // Cache hit ratio (~96.12%) is preserved.
     const ratio = (result.cacheReadTokens ?? 0) / promptSum
     assert.ok(ratio > 0.96 && ratio < 0.965, `unexpected cache ratio: ${ratio}`)
+    // The scaled-out prompt tokens are reported so session totals stay exact.
+    const omitted = result.omittedPromptTokens
+    assert.ok(omitted)
+    assert.equal(result.inputTokens + omitted.inputTokens, 39_427)
+    assert.equal((result.cacheReadTokens ?? 0) + omitted.cacheReadTokens, 977_776)
+    assert.equal(omitted.cacheWriteTokens, 0)
   })
 
   it('leaves single-step prompt buckets untouched when already within totalTokens', () => {

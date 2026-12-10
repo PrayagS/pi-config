@@ -1,6 +1,7 @@
 import {
   createAssistantMessageEventStream,
   calculateCost,
+  getCurrentSystemPrompt,
   getCurrentTools,
   getSystemMessageText,
   renderSystemMessageUpdate,
@@ -13,6 +14,7 @@ import type {
   Api,
   SimpleStreamOptions,
   TranscriptContext,
+  Usage,
 } from '@earendil-works/pi-ai'
 import type {
   ContentBlock,
@@ -103,6 +105,25 @@ export interface StreamRuntime {
 
 export interface StreamOptions extends SimpleStreamOptions {
   toolFilter?: (tool: { name: string }) => boolean
+  /**
+   * Receives prompt tokens billed by earlier internal rounds of a multi-step
+   * turn that were scaled out of the assistant message's window-occupancy usage.
+   */
+  onOmittedUsage?: (usage: Usage, model: Model<Api>) => void
+}
+
+/** Prefix of Pi's SUMMARIZATION_SYSTEM_PROMPT, used by compaction and /tree branch summaries. */
+const SUMMARIZATION_PROMPT_PREFIX = 'You are a context summarization assistant.'
+const SUMMARIZATION_NOTE =
+  'This is a one-off summarization request. Do not call tools, read files, or run commands; only output the requested summary text.'
+
+/**
+ * Whether a request is one of Pi's one-off compaction or branch summaries.
+ * Such calls carry a fresh or reused routing session id but are not chat turns:
+ * they must not open, reuse, or checkpoint a persistent agy session.
+ */
+export function isSummarizationRequest(messages: TranscriptContext['messages']): boolean {
+  return getCurrentSystemPrompt(messages).trimStart().startsWith(SUMMARIZATION_PROMPT_PREFIX)
 }
 
 export function streamPi(
@@ -131,17 +152,24 @@ export function streamPi(
   }
   void (async () => {
     try {
+      // Summaries run in an ephemeral agy session (no session id) with no Pi tools,
+      // so they never displace, checkpoint, or leak a persistent conversation.
+      const summary = isSummarizationRequest(context.messages)
+      const sessionId = summary ? undefined : options.sessionId
       let request: GenerateOptions = {
         model: model.id,
         messages: requestMessages(context.messages),
-        tools: getCurrentTools(context.messages)
-          .filter((t) => !options.toolFilter || options.toolFilter(t))
-          .map((t) => ({
-            name: t.name,
-            description: t.description,
-            parameters: t.parameters as Record<string, unknown>,
-          })),
-        sessionId: options.sessionId,
+        ...(summary ? { system: SUMMARIZATION_NOTE } : {}),
+        tools: summary
+          ? []
+          : getCurrentTools(context.messages)
+              .filter((t) => !options.toolFilter || options.toolFilter(t))
+              .map((t) => ({
+                name: t.name,
+                description: t.description,
+                parameters: t.parameters as Record<string, unknown>,
+              })),
+        sessionId,
         signal: options.signal,
         reasoningEffort: {
           off: undefined,
@@ -196,7 +224,7 @@ export function streamPi(
             candidate.tools === undefined
               ? request.tools
               : (candidate.tools as GenerateOptions['tools']),
-          sessionId: options.sessionId,
+          sessionId,
           signal: options.signal,
         }
       }
@@ -225,6 +253,26 @@ export function streamPi(
             totalTokens: u.totalTokens,
           })
           calculateCost(model, message.usage)
+          const omitted = u.omittedPromptTokens
+          const omittedTotal = omitted
+            ? omitted.inputTokens + omitted.cacheReadTokens + omitted.cacheWriteTokens
+            : 0
+          if (omitted && omittedTotal > 0 && options.onOmittedUsage) {
+            const extra: Usage = {
+              input: omitted.inputTokens,
+              output: 0,
+              cacheRead: omitted.cacheReadTokens,
+              cacheWrite: omitted.cacheWriteTokens,
+              totalTokens: omittedTotal,
+              cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+            }
+            calculateCost(model, extra)
+            try {
+              options.onOmittedUsage(extra, model)
+            } catch {
+              // Usage bookkeeping must never fail the model step.
+            }
+          }
         } else if (chunk.type === 'block-start') {
           const contentIndex = chunk.index
           if (chunk.blockType === 'tool-call') continue // Identity arrives with the first tool delta.

@@ -9,6 +9,7 @@ import {
   SETTINGS_FILE,
   writePreferences,
 } from '../src/config.ts'
+import { assertSupportedAgyVersion } from '../src/preflight.ts'
 
 function fixture(t: { after: (cleanup: () => void) => void }) {
   const root = mkdtempSync(join(tmpdir(), 'pi-agy-config-'))
@@ -101,4 +102,10 @@ it('validates slash command values and accepts paths with spaces', (t) => {
   assert.throws(() => parsePreferenceValue('quotaDisplay', 'unused'))
   assert.throws(() => parsePreferenceValue('nativeWriteScope', 'everywhere'))
   assert.throws(() => parsePreferenceValue('debug', 'yes'))
+})
+
+it('requires agy 1.5.22 or newer for the agy usage subcommand', () => {
+  assert.throws(() => assertSupportedAgyVersion('1.5.21', '/bin/agy'), /requires >= 1\.5\.22/)
+  assertSupportedAgyVersion('1.5.22', '/bin/agy')
+  assertSupportedAgyVersion('1.6.0', '/bin/agy')
 })

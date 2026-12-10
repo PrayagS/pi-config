@@ -43,8 +43,8 @@ import { removeArtifacts } from './session-db.ts'
 
 /** Agent id installed in the isolated home. */
 export const BRIDGE_AGENT = 'pi-bridge'
-/** Minimum official CLI version supported (`agy 1.5.10+`). */
-export const MIN_AGY_VERSION: readonly [number, number, number] = [1, 5, 10]
+/** Minimum official CLI version supported (`agy 1.5.22+`, which added `agy usage`). */
+export const MIN_AGY_VERSION: readonly [number, number, number] = [1, 5, 22]
 
 /** Output of one finished helper command. */
 export interface CommandOutput {

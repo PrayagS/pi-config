@@ -22,7 +22,7 @@ In interactive TUI mode, `/agy-acp quota` (`Fetching Antigravity quota...`) and
 `/agy-acp refresh` (`Refreshing Antigravity models...`) display a cancellable
 loader. Pressing Escape returns to the editor: `/agy-acp refresh` cancels the
 caller's wait, while `/agy-acp quota` hides the pending panel even if the
-underlying `/usage` query finishes updating the cache. Non-TUI modes run
+underlying `agy usage` query finishes updating the cache. Non-TUI modes run
 directly without a loader.
 
 ### Status panel
@@ -42,7 +42,7 @@ healthy runtime uses a warning.
 
 ### Quota panel
 
-Quota is read through `agy -p /usage --output-format json`. Disabled quota
+Quota is read through `agy usage --json`. Disabled quota
 buckets are excluded. Each model group renders one row per usable quota window
 with a 12-cell bar, a rounded percentage, and a relative reset countdown:
 
@@ -99,7 +99,7 @@ unavailable fields:
 Manual and automatic quota checks are off by default. Review the
 [account suspension warning](../README.md) before enabling them with
 `/agy-acp config quotaAutoRefresh on`. When enabled, the extension checks
-`/usage` in the background after an interactive `antigravity-acp` run settles,
+`agy usage` in the background after an interactive `antigravity-acp` run settles,
 sharing any in-flight request and respecting the 2-minute TTL. The status bar
 can show `AGY 20%` (or `AGY 80%` in `remaining` mode):
 
@@ -171,7 +171,7 @@ tools and plugins. It stores `catalog.json`, ACP logs, and `agy/` (isolated
   refusing symlinked paths. Sync failures warn rather than aborting startup. A
   custom `home` stays isolated and never copies tokens from default `agy`
   directories.
-- **Global quota scope:** `agy -p /usage` does not accept `--gemini-dir`, so
+- **Global quota scope:** `agy usage` does not accept `--gemini-dir`, so
   quota queries always reflect the global `agy` CLI account. Do not commit or
   share this state directory; authentication and token refresh remain `agy`'s
   responsibility.
@@ -206,7 +206,10 @@ use this mode where those extensions must review writes.
 Finished native file operations appear in the Pi chat and are saved in the
 session. Press `Ctrl+O` to expand their diffs when agy reports one. Failed
 writes are shown without a proposed diff; very large previews are bounded.
-These entries are display-only: they do not run a Pi tool or enter model context.
+These entries do not run a Pi tool. Completed writes are added to Pi's
+compaction file lists, and when another provider's model takes over, a short
+note naming the changed files is appended to the agy reply that made them (agy
+itself already remembers its own writes, so its requests are unchanged).
 
 The mode uses a separate `native-writes` subdirectory under the configured
 state directory for agy's internal settings and session state.
@@ -254,11 +257,14 @@ occupancy:
   the final call's live token occupancy when reported by `agy`, falling back to
   the same turn's session metadata estimate and then a final-segment average
   estimate.
+- Prompt tokens scaled out of the assistant message are recorded as a separate
+  `agy_rounds` usage entry (`pi.appendUsage`) for the current Pi session, so
+  footer and `/session` totals still count every internal round.
 
 Default model prices are zero because upstream pricing is unavailable. With Pi
-pricing overrides, flat per-million rates price cumulative turn buckets
-accurately; tiered `inputTokensAbove` rules evaluate against cumulative turn
-prompt tokens rather than per-call prompt sizes. These numbers are estimates,
+pricing overrides, flat per-million rates price the message and `agy_rounds`
+entries, which together cover cumulative turn buckets; tiered
+`inputTokensAbove` rules evaluate each part's own prompt tokens. These numbers are estimates,
 not an invoice or a promise of free access.
 
 Read-only SQLite inspection is restricted strictly to session-scoped databases
@@ -269,7 +275,7 @@ or invokes/distributes binary patches.
 ## Compatibility limits
 
 - Requires Node.js >= 22.19.0, Pi (`@earendil-works/*`) 1.5.x, and `agy` >=
-  1.5.10. Older `@mariozechner/*` Pi interfaces are not supported.
+  1.5.22. Older `@mariozechner/*` Pi interfaces are not supported.
 - Sampling parameters, output limits, forced `toolChoice`, and provider-scoped
   environment overrides are not mapped to ACP.
 

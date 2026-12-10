@@ -20,8 +20,8 @@ Local fork (v0.3.0) of [`fdkevin0/pi-agy-acp`](https://github.com/fdkevin0/pi-ag
 >
 > **Quota checks are off by default**, including `/agy-acp quota`, to avoid
 > extra requests that could contribute to suspension risk. Google does not
-> identify `/usage` itself as a ban trigger. The extension checks quota by
-> running `agy -p /usage --output-format json` against the account signed in to
+> identify quota checks themselves as a ban trigger. The extension checks quota by
+> running `agy usage --json` against the account signed in to
 > the regular `agy` CLI. If you accept the risk, run
 > `/agy-acp config quotaAutoRefresh on` to enable manual checks and background
 > checks after interactive Antigravity runs. Background checks reuse results for
@@ -31,7 +31,7 @@ Local fork (v0.3.0) of [`fdkevin0/pi-agy-acp`](https://github.com/fdkevin0/pi-ag
 
 - Node.js >= 22.19.0 (uses built-in `node:sqlite`).
 - Pi (`@earendil-works/pi-coding-agent`) >= 1.5.x.
-- The official `agy` CLI >= 1.5.10, signed in with your Google account.
+- The official `agy` CLI >= 1.5.22, signed in with your Google account.
   Run `agy` in your terminal to complete sign-in before using the extension.
 
 ## Installation in `pi-config`

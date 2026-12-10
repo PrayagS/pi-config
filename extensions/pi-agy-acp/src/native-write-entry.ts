@@ -2,8 +2,7 @@ import { basename } from 'node:path'
 import { generateUnifiedPatch, type ExtensionAPI } from '@earendil-works/pi-coding-agent'
 import { Text } from '@earendil-works/pi-tui'
 import type { NativeWriteActivityRecord } from './native-write-activity.ts'
-
-const ENTRY_TYPE = 'agy-native-write'
+import { NATIVE_WRITE_ENTRY_TYPE as ENTRY_TYPE } from './native-write-context.ts'
 const MAX_PATCH_CHARS = 12_000
 
 type NativeWriteEntry = Omit<NativeWriteActivityRecord, 'diff'> & { diff?: string }

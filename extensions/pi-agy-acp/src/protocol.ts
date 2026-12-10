@@ -32,6 +32,15 @@ export interface TokenUsage {
   cacheWriteTokens?: number
   reasoningTokens?: number
   totalTokens: number
+  /**
+   * Prompt tokens billed across earlier internal rounds of a multi-step turn
+   * but scaled out of the window-occupancy buckets above.
+   */
+  omittedPromptTokens?: {
+    inputTokens: number
+    cacheReadTokens: number
+    cacheWriteTokens: number
+  }
 }
 export type StreamChunk =
   | {

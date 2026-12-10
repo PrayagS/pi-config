@@ -691,6 +691,7 @@ export function toTokenUsage(
     totalTokens = segPrompt + segOutput
   }
   const promptSum = input + cacheRead + cacheWrite
+  let omittedPromptTokens: TokenUsage['omittedPromptTokens']
   if (promptSum > totalTokens) {
     const rawInput = input
     const rawCacheRead = cacheRead
@@ -709,6 +710,11 @@ export function toTokenUsage(
         cacheWrite += remainder
       }
     }
+    omittedPromptTokens = {
+      inputTokens: Math.max(0, rawInput - input),
+      cacheReadTokens: Math.max(0, rawCacheRead - cacheRead),
+      cacheWriteTokens: Math.max(0, rawCacheWrite - cacheWrite),
+    }
   }
   return {
     inputTokens: input,
@@ -721,6 +727,7 @@ export function toTokenUsage(
       ? { reasoningTokens: reasoning }
       : {}),
     totalTokens,
+    ...(omittedPromptTokens !== undefined ? { omittedPromptTokens } : {}),
   }
 }
 

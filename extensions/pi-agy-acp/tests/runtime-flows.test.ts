@@ -165,7 +165,7 @@ function createFakeAcp(home: string, handlers: FakeAgentHandlers): FakeAcpHarnes
               protocolVersion: 1,
               agentInfo: {
                 name: 'Fake Agy ACP',
-                version: handlers.version ?? '1.5.16',
+                version: handlers.version ?? '1.5.29',
               },
               agentCapabilities: {
                 loadSession: true,
@@ -346,7 +346,7 @@ async function collectChunks(
 
 function makeFakeBinary(home: string): string {
   const bin = join(home, 'fake-agy')
-  writeFileSync(bin, '#!/bin/sh\necho 1.5.16\n', { mode: 0o755 })
+  writeFileSync(bin, '#!/bin/sh\necho 1.5.29\n', { mode: 0o755 })
   return bin
 }
 
@@ -366,7 +366,7 @@ function makeRuntime(
       ...extra,
     },
     spawnAcp: spawner,
-    runCommand: async () => ({ code: 0, stdout: '1.5.16\n', stderr: '' }),
+    runCommand: async () => ({ code: 0, stdout: '1.5.29\n', stderr: '' }),
     log: { info: () => {}, warn: () => {} },
     onModelsChanged: () => {},
     ...(onNativeWrite === undefined ? {} : { onNativeWrite }),
@@ -916,7 +916,7 @@ describe('AntigravityRuntime end-to-end upgraded flows', () => {
     let parkedCallPromise: Promise<Record<string, unknown>> | undefined
 
     const fake = createFakeAcp(home, {
-      version: '1.5.16',
+      version: '1.5.29',
       onPrompt: async ({ mcpUrl, mcpAuth, sendUpdate, reply }) => {
         promptCount++
         if (promptCount === 1) {

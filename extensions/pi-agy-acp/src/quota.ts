@@ -1,5 +1,5 @@
 /**
- * Plan quota read through the official CLI's local `/usage` command, which
+ * Plan quota read through the official CLI's `agy usage` subcommand, which
  * reports each model group's weekly and five-hour windows without sending a
  * model request.
  * @module pi-agy-acp/quota
@@ -216,7 +216,7 @@ function parseBucket(raw: unknown): QuotaBucket | undefined {
 }
 
 /**
- * Parse `agy -p /usage --output-format json` output.
+ * Parse `agy usage --json` output.
  * @param stdout - command stdout.
  * @returns the quota groups.
  */
@@ -226,7 +226,7 @@ export function parseUsage(stdout: string): QuotaGroup[] {
   }
   const groups = parsed.command?.data?.groups
   if (!Array.isArray(groups))
-    throw new Error('agy /usage returned no quota groups')
+    throw new Error('agy usage returned no quota groups')
   return groups.map((raw) => {
     const group = raw as {
       name?: string
@@ -306,7 +306,7 @@ export class QuotaReader {
     try {
       const binary = this.binary()
       const result = await this.run(
-        [binary, '-p', '/usage', '--output-format', 'json'],
+        [binary, 'usage', '--json'],
         45_000,
         {
           maxStdoutBytes: USAGE_MAX_STDOUT_BYTES,
@@ -323,12 +323,12 @@ export class QuotaReader {
       }
       if (result.abortedBy === 'maxStdout') {
         throw new Error(
-          `agy /usage stdout exceeded ${USAGE_MAX_STDOUT_BYTES} bytes`,
+          `agy usage stdout exceeded ${USAGE_MAX_STDOUT_BYTES} bytes`,
         )
       }
       if (result.code !== 0)
         throw new Error(
-          `agy /usage failed (exit ${result.code}): ${result.stderr.trim() || result.stdout.trim()}`,
+          `agy usage failed (exit ${result.code}): ${result.stderr.trim() || result.stdout.trim()}`,
         )
       const snapshot: QuotaSnapshot = {
         status: 'ok',

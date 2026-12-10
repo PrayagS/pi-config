@@ -19,6 +19,7 @@ import {
 } from './src/config.ts'
 import { spawnAcp, runCommand } from './src/host.ts'
 import { appendNativeWriteEntry, registerNativeWriteEntries } from './src/native-write-entry.ts'
+import { addNativeWriteFileOps, annotateNativeWrites } from './src/native-write-context.ts'
 import { defaultHome } from './src/preflight.ts'
 import { streamPi } from './src/pi-stream.ts'
 import {
@@ -46,6 +47,16 @@ export default function (
       preferences.nativeWrites && ctx.model?.provider === config.provider &&
       (event.toolName === 'edit' || event.toolName === 'write')
     ) return { block: true, reason: 'Use native agy file tools instead of Pi edit/write.' }
+  })
+  // Native writes bypass Pi's tool calls: list them in compaction summaries and
+  // tell other models which files agy changed (agy itself remembers its writes).
+  pi.on('session_before_compact', (event) => {
+    addNativeWriteFileOps(event.branchEntries, event.preparation.firstKeptEntryId, event.preparation.fileOps)
+  })
+  pi.on('context', (event, ctx) => {
+    if (ctx.model?.provider === config.provider) return
+    const messages = annotateNativeWrites(event.messages, ctx.sessionManager.getBranch(), config.provider, ctx.cwd)
+    return messages ? { messages } : undefined
   })
   let refreshDepth = 0
   const createRuntime = () =>
@@ -115,7 +126,17 @@ export default function (
           // @ts-ignore - 'exposure' is a known property on tool objects
           return tool?.exposure !== 'codemode'
         }
-        return streamPi(runtime, model, context, { ...options, toolFilter })
+        return streamPi(runtime, model, context, {
+          ...options,
+          toolFilter,
+          // Earlier internal rounds are billed but scaled out of the assistant
+          // message so the context meter shows window occupancy; keep session
+          // totals exact by recording them separately (only for this session).
+          onOmittedUsage: (usage, m) => {
+            if (options?.sessionId === undefined || options.sessionId !== piSessionId) return
+            pi.appendUsage({ kind: 'agy_rounds', provider: m.provider, model: m.id, usage })
+          },
+        })
       },
       refreshModels: async (context) => {
         refreshDepth++

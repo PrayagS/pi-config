@@ -112,7 +112,7 @@ canonical Pi launch directory as their workspace. ACP JSON-RPC timeouts:
   subprocess-free binary fingerprint
   (`${realpath}:${dev}:${ino}:${size}:${mtimeNs}`).
 - Both `agy --version` (30 s timeout) and ACP `initialize` (`agentInfo.version`)
-  enforce `MIN_AGY_VERSION` (`1.5.10`).
+  enforce `MIN_AGY_VERSION` (`1.5.22`).
 - Non-forced refreshes reuse `catalog.json` without spawning `agy` whenever
   cached models match the current binary fingerprint. Loading a cache with a
   mismatched fingerprint keeps models visible until re-probed without advancing
@@ -136,6 +136,13 @@ canonical Pi launch directory as their workspace. ACP JSON-RPC timeouts:
   first and failing fast with `CAPACITY_EXCEEDED` (`RATE_LIMIT`) to avoid
   parent/subagent deadlocks. Requests without a `sessionId` use ephemeral
   `anon-*` keys torn down immediately after each idle step.
+- **Summarization calls:** `streamPi` detects Pi's compaction and `/tree`
+  branch summaries by the `You are a context summarization assistant.` system
+  prompt prefix and sends them without a `sessionId`, without Pi tools, and
+  with a no-tools instruction. They therefore run in an `anon-*` session that
+  is never checkpointed in `session-index.json` and whose artifacts are removed
+  after the step, instead of keeping a 30-minute live slot keyed by Pi's fresh
+  routing id.
 - **Idle sweeper:** Runs every 60 s (`.unref()`) with a monotonic delta capped
   at 120 s per tick for sleep resilience. Idle conversations expire after
   `idleSessionTtlMs` (30 min); once no live sessions or in-flight streams remain
@@ -265,11 +272,14 @@ When cumulative multi-step prompt buckets (`inputTokens + cacheReadTokens +
 cacheWriteTokens`) exceed `totalTokens`, they are proportionally scaled down to
 fit `totalTokens` (preserving cache hit ratios) so Pi's `isContextOverflow()`
 (`usage.input + usage.cacheRead > contextWindow`) does not falsely compact long
-tool-calling turns.
+tool-calling turns. The scaled-out remainder travels as
+`TokenUsage.omittedPromptTokens`; `index.ts` records it with
+`pi.appendUsage({ kind: 'agy_rounds' })` only when the request's `sessionId`
+matches the extension's current Pi session.
 
 ## Quota reader and Pi stream contracts
 
-- **Quota reader (`src/quota.ts`):** Runs `agy -p /usage --output-format json`
+- **Quota reader (`src/quota.ts`):** Runs `agy usage --json`
   with closed `stdin`, a 1 MiB `stdout` cap, a 45 s timeout, and early abort if
   `stderr` matches `Authentication required`. Uses a monotonic clock
   (`performance.now()`) for its 2-minute TTL, filters `disabled === true`

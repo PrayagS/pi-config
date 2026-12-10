@@ -58,7 +58,7 @@ export interface Config {
   cancelTimeoutMs: number
   /** Automatic continuations after an output-length stop (long decode). */
   longDecodeContinuations: number
-  /** Minimum interval between quota refreshes through `agy -p /usage`. */
+  /** Minimum interval between quota refreshes through `agy usage`. */
   quotaTtlMs: number
 }
 

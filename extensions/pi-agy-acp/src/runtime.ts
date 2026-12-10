@@ -735,9 +735,12 @@ export class AntigravityRuntime {
         const split = splitSystem(options)
         let tools = toBridgeTools(options.tools)
         if (this.nativeWriteRoot !== undefined) {
-          split.system += this.nativeWriteScope === 'unrestricted'
-            ? '\n\nUse native agy file tools instead of Pi edit/write for file writes. Use Pi tools for reads.'
-            : `\n\nUse native agy file tools instead of Pi edit/write for writes in ${this.nativeWriteRoot}. Use Pi tools for reads.`
+          // Native writes need Pi edit/write availability; requests without them
+          // (such as tool-less one-off summaries) get no write guidance.
+          if (tools.some((tool) => tool.name === 'edit' || tool.name === 'write'))
+            split.system += this.nativeWriteScope === 'unrestricted'
+              ? '\n\nUse native agy file tools instead of Pi edit/write for file writes. Use Pi tools for reads.'
+              : `\n\nUse native agy file tools instead of Pi edit/write for writes in ${this.nativeWriteRoot}. Use Pi tools for reads.`
           conv.nativeWriteTools = new Set(tools.map((tool) => tool.name))
           tools = tools.filter((tool) => tool.name !== 'edit' && tool.name !== 'write')
         }
