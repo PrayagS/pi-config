@@ -81,7 +81,8 @@
         "-extensions/notify/index.ts"
       ],
       "skills": [
-        "-skills/skill-creator/SKILL.md"
+        "-skills/skill-creator/SKILL.md",
+        "-skills/yaml-reader/SKILL.md"
       ]
     },
     "npm:pi-cache-graph",

@@ -11,7 +11,7 @@ const VENT_JSONL = resolve(AGENT_DIR, "vent.jsonl")
 const VENT_ARCHIVE_JSONL = resolve(AGENT_DIR, "vent-archive.jsonl")
 
 const VENT_TOOL_DESCRIPTION =
-  "Append workflow-friction feedback to the shared vent log at ~/.pi/agent/vent.jsonl."
+  "Append feedback to ~/.pi/agent/vent.jsonl with project context captured automatically. After the task, group related issues and describe what failed, the workaround, and how to prevent a recurrence."
 
 const ventSchema = Type.Object(
   {
@@ -104,13 +104,7 @@ export default function ventExtension(pi: ExtensionAPI) {
     description: VENT_TOOL_DESCRIPTION,
     promptSnippet: "Log repeated workflow friction.",
     promptGuidelines: [
-      "vent: Use for repeated or systemic workflow friction, especially when the same manual workaround happens more than once.",
-      "vent: Use after a second hook/tool failure with the same root cause, or when tool output forces the same retry sequence.",
-      "vent: Use when project instructions, docs, or tooling cause avoidable backtracking that should become automation, docs, or workflow fixes.",
-      "vent: Do not use for one-off lint/type errors or ordinary coding mistakes.",
-      "vent: Call near the end of the turn after completing the task; batch related feedback instead of calling repeatedly.",
-      "vent: Include what failed, what workaround was repeated, and what would prevent it next time; never use vent as a substitute for finishing the task.",
-      "vent: Entries go to a shared log at ~/.pi/agent/vent.jsonl; the current project context is captured automatically.",
+      "Use vent for recurring or systemic workflow friction, not one-off coding mistakes.",
     ],
     parameters: ventSchema,
     executionMode: "sequential",

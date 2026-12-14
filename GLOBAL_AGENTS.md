@@ -26,3 +26,11 @@
 - During long tasks, share meaningful findings, blockers, and changes of direction.
 - Before claiming completion, account for each requested outcome and check the results of any jobs or delegated work it depends on.
 - Lead with the outcome. Summarize what changed and what you verified in plain language. If anything remains unresolved, explain why and identify any action the user needs to take.
+
+<!-- plannotator-inbox:start v9 · added by Plannotator. Remove it in the Inbox's Settings or with `plannotator uninstall` -->
+## Plannotator Inbox
+
+- When available, use `plannotator_inbox` for decisions only the user can make, important updates, and completed long work. Keep one thread per work stream and its steps current.
+- Send each decision as a separate `:::question`, even in a report. Keep pending decisions in the Inbox; link the thread in chat rather than asking twice.
+- Reply in the same thread. For finished work, summarize the outcome, show images inline, and attach review files.
+<!-- plannotator-inbox:end -->
